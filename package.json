@@ -16,6 +16,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/three": "^0.187.0",
     "@umami/api-client": "^0.81.0",
+    "botid": "^1.5.16",
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",
     "next": "16.5.0",
