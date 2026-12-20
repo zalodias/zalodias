@@ -6,6 +6,22 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+async function verifyTurnstile(token: string, ip: string | null) {
+  const response = await fetch(
+    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+    {
+      method: 'POST',
+      body: new URLSearchParams({
+        secret: process.env.TURNSTILE_SECRET_KEY!,
+        response: token,
+        ...(ip && { remoteip: ip }),
+      }),
+    },
+  );
+  const { success } = await response.json();
+  return success === true;
+}
+
 export async function POST(request: NextRequest) {
   const { isBot } = await checkBotId();
   if (isBot) {
@@ -13,6 +29,20 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
+
+  if (
+    typeof body.token !== 'string' ||
+    !(await verifyTurnstile(
+      body.token,
+      request.headers.get('x-forwarded-for')?.split(',')[0] ?? null,
+    ))
+  ) {
+    return NextResponse.json(
+      { error: 'Verification failed. Please try again.' },
+      { status: 403 },
+    );
+  }
+
   const email = typeof body.email === 'string' ? body.email.trim() : '';
 
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
